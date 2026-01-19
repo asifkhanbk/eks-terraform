@@ -1,0 +1,132 @@
+# =============================================================================
+# EKS Cluster Terraform Configuration Example
+# =============================================================================
+# Copy this file to terraform.tfvars or use environment-specific files
+# in the environments/ directory (e.g., terraform apply -var-file=environments/dev.tfvars)
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# General Configuration
+# -----------------------------------------------------------------------------
+
+region          = "us-east-1"
+cluster_name    = "my-eks-cluster"
+cluster_version = "1.29"
+
+tags = {
+  Environment = "development"
+  Project     = "my-project"
+  ManagedBy   = "terraform"
+}
+
+# -----------------------------------------------------------------------------
+# VPC Configuration
+# -----------------------------------------------------------------------------
+
+vpc_cidr           = "10.0.0.0/16"
+availability_zones = ["us-east-1a", "us-east-1b", "us-east-1c"]
+
+private_subnet_cidrs = ["10.0.1.0/24", "10.0.2.0/24", "10.0.3.0/24"]
+public_subnet_cidrs  = ["10.0.101.0/24", "10.0.102.0/24", "10.0.103.0/24"]
+
+# Use single Regional NAT Gateway (cost-effective) or one per AZ (HA)
+single_nat_gateway = true
+
+# -----------------------------------------------------------------------------
+# EKS Cluster Configuration
+# -----------------------------------------------------------------------------
+
+cluster_endpoint_public_access       = true
+cluster_endpoint_private_access      = true
+cluster_endpoint_public_access_cidrs = ["0.0.0.0/0"]
+
+# CloudWatch logging (api, audit, authenticator, controllerManager, scheduler)
+enable_cluster_logging = ["api", "audit", "authenticator"]
+
+# -----------------------------------------------------------------------------
+# Node Groups Configuration
+# -----------------------------------------------------------------------------
+
+node_ami_type = "AL2_x86_64"
+
+node_groups = {
+  default = {
+    instance_types = ["t3.medium"]
+    capacity_type  = "ON_DEMAND"
+    disk_size      = 50
+    desired_size   = 2
+    min_size       = 1
+    max_size       = 5
+    labels = {
+      role = "general"
+    }
+    taints = []
+  }
+}
+
+# Example: Multiple node groups with different configurations
+# node_groups = {
+#   general = {
+#     instance_types = ["t3.medium", "t3.large"]
+#     capacity_type  = "ON_DEMAND"
+#     disk_size      = 50
+#     desired_size   = 2
+#     min_size       = 1
+#     max_size       = 10
+#     labels = {
+#       role = "general"
+#     }
+#     taints = []
+#   }
+#   spot = {
+#     instance_types = ["t3.medium", "t3.large", "t3.xlarge"]
+#     capacity_type  = "SPOT"
+#     disk_size      = 50
+#     desired_size   = 2
+#     min_size       = 0
+#     max_size       = 20
+#     labels = {
+#       role = "spot-workers"
+#     }
+#     taints = [
+#       {
+#         key    = "spot"
+#         value  = "true"
+#         effect = "NO_SCHEDULE"
+#       }
+#     ]
+#   }
+# }
+
+# -----------------------------------------------------------------------------
+# Add-ons Configuration
+# -----------------------------------------------------------------------------
+
+enable_aws_load_balancer_controller  = true
+aws_load_balancer_controller_version = "1.7.1"
+
+# Leave as null for latest compatible versions, or specify explicit versions
+coredns_version    = null
+kube_proxy_version = null
+vpc_cni_version    = null
+
+# -----------------------------------------------------------------------------
+# Monitoring Configuration (Prometheus + Grafana)
+# -----------------------------------------------------------------------------
+
+# Enable kube-prometheus-stack (Prometheus, Grafana, Alertmanager)
+enable_kube_prometheus_stack  = true
+kube_prometheus_stack_version = "58.0.0"
+
+# Grafana configuration
+grafana_ingress_enabled     = true
+grafana_ingress_host        = "grafana.example.com"
+grafana_acm_certificate_arn = ""  # Add ACM certificate ARN for HTTPS (e.g., "arn:aws:acm:us-east-1:123456789:certificate/abc-123")
+grafana_admin_password      = "SecurePassword"
+
+# Prometheus configuration
+prometheus_retention    = "15d"
+prometheus_storage_size = "50Gi"
+
+# Alertmanager
+alertmanager_enabled = true
